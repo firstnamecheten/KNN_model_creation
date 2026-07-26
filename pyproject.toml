@@ -1,0 +1,15 @@
+[project]
+name = "pythonproject3"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+    "ax>=0.36.0",
+    "logisticregression>=2025.0.0",
+    "matplotlib>=3.11.1",
+    "numpy>=2.5.1",
+    "pandas>=3.0.5",
+    "scikit-learn>=1.9.0",
+    "seaborn>=0.13.2",
+    "sns>=0.1",
+    "svc>=0.1",
+]
