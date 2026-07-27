@@ -10,7 +10,8 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.ensemble import RandomForestClassifier, ExtraTreesClassifier
 from sklearn.naive_bayes import GaussianNB
 from sklearn.svm import SVC
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, classification_report, confusion_matrix, roc_curve, precision_recall_curve
+from sklearn.metrics import (accuracy_score, precision_score, recall_score)
+from sklearn.metrics import (f1_score, classification_report, confusion_matrix, roc_curve, precision_recall_curve)
 import matplotlib.ticker as ticker
 
 # Step 2: Load dataset
@@ -230,7 +231,7 @@ literature_models = {
 }
 plt.figure(figsize=(10,6))
 plt.bar(literature_models.keys(), literature_models.values(),
-        color=['#6495ED','#1E90FF','#90EE90','#87CEEB','orange'])
+        color=['#6495ED','#1E90FF','#90EE90','#87CEEB','yellow'])
 plt.title("Comparison of Literature Review KNN vs My Tuned KNN")
 plt.ylabel("Accuracy")
 plt.ylim(0.8,1.05)
