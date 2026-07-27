@@ -11,9 +11,30 @@ from sklearn.ensemble import RandomForestClassifier, ExtraTreesClassifier
 from sklearn.naive_bayes import GaussianNB
 from sklearn.svm import SVC
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, classification_report, confusion_matrix, roc_curve, precision_recall_curve
+import matplotlib.ticker as ticker
 
 # Step 2: Load dataset
 df = pd.read_csv(r"C:\Users\LENOVO\OneDrive\Desktop\cancer patient data sets.csv")
+
+print("\n--- Dataset Info ---")
+print(df.info())
+
+# Show all columns when printing a DataFrame
+pd.set_option("display.max_columns", None)
+
+# Prevent line wrapping so the DataFrame prints in one line
+pd.set_option("display.width", None)
+
+print("\n--- First 5 rows of Dataset ---")
+print(df.head())
+
+print("\n--- Summary Statistics (features on left) ---")
+print(df.describe().T.round(2))
+
+print("\n--- Class Distribution ---")
+print(df.duplicated().sum())
+
+print(df['Level'].value_counts())
 
 # Step 3: Clean dataset
 df.rename(columns=str.lower, inplace=True)
@@ -26,6 +47,9 @@ df["level"] = label_encoder.fit_transform(df["level"])  # Low=0, Medium=1, High=
 # Step 5: Split into features and labels
 X = df.drop(columns="level").values
 y = df["level"].values
+
+print("\n--- First 5 rows of Dataset after cleaning ---")
+print(df.head())
 
 # Step 6: Feature importance (ExtraTrees)
 et = ExtraTreesClassifier(random_state=42).fit(X, y)
@@ -213,6 +237,7 @@ plt.ylim(0.8,1.05)
 plt.xticks(rotation=30, ha="right")
 plt.show()
 
+
 # Step 16: Decision Boundaries (2D visualization)
 def plot_decision_boundaries(X, y, model, feature_names, pairs):
     fig, axes = plt.subplots(2, 2, figsize=(14, 12))
@@ -223,20 +248,32 @@ def plot_decision_boundaries(X, y, model, feature_names, pairs):
     for i, (f1, f2) in enumerate(pairs):
         X2 = X[:, [f1, f2]]
         model.fit(X2, y)
+
+        # Mesh grid
         x_min, x_max = X2[:,0].min()-1, X2[:,0].max()+1
         y_min, y_max = X2[:,1].min()-1, X2[:,1].max()+1
         xx, yy = np.meshgrid(np.arange(x_min,x_max,0.1),
                              np.arange(y_min,y_max,0.1))
+
         Z = model.predict(np.c_[xx.ravel(), yy.ravel()]).astype(float).reshape(xx.shape)
+
+        # Plot decision boundary
         axes[i].contourf(xx, yy, Z, alpha=0.3, cmap=cmap_light)
         sns.scatterplot(x=X2[:,0], y=X2[:,1], hue=y,
                         palette=cmap_bold, edgecolor='k', ax=axes[i])
+
         axes[i].set_xlabel(feature_names[f1])
         axes[i].set_ylabel(feature_names[f2])
         axes[i].set_title(f"Decision Boundary ({feature_names[f1]} vs {feature_names[f2]})")
+
+        # Force integer ticks (shows odd numbers too)
+        axes[i].xaxis.set_major_locator(ticker.MaxNLocator(integer=True))
+        axes[i].yaxis.set_major_locator(ticker.MaxNLocator(integer=True))
+
     plt.tight_layout(pad=4.0)
     plt.show()
 
+# Usage
 feature_names = list(selected_features)
 pairs = [
     (feature_names.index("smoking"), feature_names.index("air_pollution")),
@@ -245,6 +282,5 @@ pairs = [
     (feature_names.index("chest_pain"), feature_names.index("shortness_of_breath"))
 ]
 plot_decision_boundaries(X, y, best_knn, feature_names, pairs)
-
 
 
