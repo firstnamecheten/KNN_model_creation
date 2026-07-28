@@ -1,18 +1,19 @@
 # Step 1: Import libraries
-import pandas as pd
-import numpy as np
-import seaborn as sns
-import matplotlib.pyplot as plt
-from matplotlib.colors import ListedColormap
-from sklearn.model_selection import train_test_split, StratifiedKFold, cross_val_score
-from sklearn.preprocessing import StandardScaler, LabelEncoder
-from sklearn.neighbors import KNeighborsClassifier
-from sklearn.ensemble import RandomForestClassifier, ExtraTreesClassifier
-from sklearn.naive_bayes import GaussianNB
-from sklearn.svm import SVC
-from sklearn.metrics import (accuracy_score, precision_score, recall_score)
-from sklearn.metrics import (f1_score, classification_report, confusion_matrix, roc_curve, precision_recall_curve)
-import matplotlib.ticker as ticker
+import pandas as pd             # Handle tables (dataset).
+import numpy as np              # Math and arrays.
+import seaborn as sns           # Pretty charts.
+import matplotlib.pyplot as plt    # Make plots and graphs.
+from matplotlib.colors import ListedColormap          # Colors for decision boundary plots.
+from sklearn.model_selection import train_test_split, StratifiedKFold, cross_val_score        # Split data and do cross validation.
+from sklearn.preprocessing import StandardScaler, LabelEncoder             # Scale features to same size. & Turn text labels (Low, Medium, High) into numbers.
+from sklearn.neighbors import KNeighborsClassifier                         # KNN algorithm.
+from sklearn.ensemble import RandomForestClassifier, ExtraTreesClassifier  # Tree‑based algorithms for comparison and feature importance.
+from sklearn.naive_bayes import GaussianNB                                 # Naive Bayes algorithm.
+from sklearn.svm import SVC                                                # Support Vector Machine algorithm.
+from sklearn.metrics import (accuracy_score, precision_score, recall_score, f1_score)    # Metrics to measure performance.
+from sklearn.metrics import (classification_report, confusion_matrix) # Detailed results and error counts.
+from sklearn.metrics import (roc_curve, precision_recall_curve)   # Curves for evaluation.
+import matplotlib.ticker as ticker      # Control axis ticks in plots.
 
 # Step 2: Load dataset
 df = pd.read_csv(r"C:\Users\LENOVO\OneDrive\Desktop\cancer patient data sets.csv")
@@ -23,7 +24,7 @@ print(df.info())
 # Show all columns when printing a DataFrame
 pd.set_option("display.max_columns", None)
 
-# Prevent line wrapping so the DataFrame prints in one line
+# Prevent line from breaking or wrapping so the DataFrame prints in one line
 pd.set_option("display.width", None)
 
 print("\n--- First 5 rows of Dataset ---")
@@ -45,6 +46,7 @@ df = df.drop(columns=['index','patient_id'], errors='ignore')
 # Step 4: Encode target labels
 label_encoder = LabelEncoder()
 df["level"] = label_encoder.fit_transform(df["level"])  # Low=0, Medium=1, High=2
+
 # Step 5: Split into features and labels
 X = df.drop(columns="level").values
 y = df["level"].values
@@ -53,10 +55,10 @@ print("\n--- First 5 rows of Dataset after cleaning ---")
 print(df.head())
 
 # Step 6: Feature importance (ExtraTrees)
-et = ExtraTreesClassifier(random_state=42).fit(X, y)
+et = ExtraTreesClassifier(random_state=42).fit(X, y)   # creates and trains an ExtraTreesClassifier model.
 
 # Create a pandas Series for feature importance
-feat_importances = pd.Series(et.feature_importances_, index=df.drop(columns="level").columns)
+feat_importances = pd.Series(et.feature_importances_, index=df.drop(columns="level").columns) # After training, the model creates a list & gives feature importance scores (how much each feature helps in prediction)
 
 # Plot ExtraTrees Feature Importance
 plt.figure(figsize=(10,6))
@@ -67,8 +69,8 @@ plt.title("Feature Importance using ExtraTreesClassifier")
 plt.show()
 
 # RandomForest Feature Importance
-rf = RandomForestClassifier(n_estimators=100, random_state=42).fit(X, y)
-rf_importances = pd.Series(rf.feature_importances_, index=df.drop(columns="level").columns)
+rf = RandomForestClassifier(n_estimators=100, random_state=42).fit(X, y)   # creates and trains an RandomForestClassifier model.
+rf_importances = pd.Series(rf.feature_importances_, index=df.drop(columns="level").columns) # # After training, the model creates a list & gives feature importance scores (how much each feature helps in prediction)
 
 plt.figure(figsize=(10,6))
 rf_importances.sort_values().plot.barh(color="forestgreen")
@@ -78,7 +80,6 @@ plt.title("Feature Importance using RandomForestClassifier")
 plt.show()
 
 # Step 6d: Combined Medical Feature Importance (ExtraTrees + RandomForest)
-
 # Train both models
 et = ExtraTreesClassifier(random_state=42).fit(X, y)
 rf = RandomForestClassifier(n_estimators=100, random_state=42).fit(X, y)
@@ -90,33 +91,33 @@ rf_importances = pd.Series(rf.feature_importances_, index=df.drop(columns="level
 # Average the two importance scores
 combined_importances = (et_importances + rf_importances) / 2
 
-# Filter only medically validated features
+# Filter only medically validated features from "WHO"
 medical_features = [
     "smoking","air_pollution","genetic_risk","coughing_of_blood",
     "wheezing","chest_pain","shortness_of_breath","chronic_lung_disease",
     "passive_smoker","fatigue","obesity","alcohol_use"
 ]
-medical_importances = combined_importances[combined_importances.index.isin(medical_features)]
+medical_importances = combined_importances[combined_importances.index.isin(medical_features)]  # This code keeps only the importance scores of medically validated features from the combined list.
 
 # Plot combined medical feature importance
 plt.figure(figsize=(10,6))
 medical_importances.sort_values().plot.barh(color="steelblue")
 plt.xlabel("Average Importance Score (ExtraTrees + RandomForest)")
-plt.ylabel("Medical Feature")
-plt.title("Combined Medical Feature Importance (ExtraTrees + RandomForest)")
+plt.ylabel("Medically Validated Feature from WHO")
+plt.title("Combined Medically validated Feature from WHO + Average Importance Score (ExtraTrees + RandomForest)")
 plt.show()
 
-# Update X and y to only use medical features
+# Update X and y to only use medical features (removing unimportant or noisy features so model gives more accurate results)
 selected_features = list(medical_importances.index)
 X = df[selected_features].values
 y = df["level"].values
 
 
-# Step 7: Stratified 60/20/20 split
+# Step 7: Stratified 60/20/20 split ensures balanced class distribution across train, validation, and test sets
 X_train, X_temp, y_train, y_temp = train_test_split(X, y, test_size=0.40, random_state=42, stratify=y)
 X_val, X_test, y_val, y_test = train_test_split(X_temp, y_temp, test_size=0.50, random_state=42, stratify=y_temp)
 
-# Step 8: Scale features
+# Step 8: Scale features so one feature does not dominate the other
 scaler = StandardScaler()
 X_train = scaler.fit_transform(X_train)
 X_val   = scaler.transform(X_val)
@@ -137,10 +138,35 @@ for n in range(1, 21):
                 best_params = (n, w, p)
 
 results_df = pd.DataFrame(results, columns=["k","weights","p","accuracy"])
-print("Best validation score:", best_score)
-print("Best parameters:", best_params)
+# Show full parameter comparison table
+print("\n--- Parameter Comparison Table ---")
+print(results_df)
 
-# Step 9c: Comparative Survey of AI Approaches
+# Plot accuracy vs k for each combination of weights and p
+plt.figure(figsize=(12,6))
+for w in ["uniform","distance"]:
+    for p in [1, 2]:
+        subset = results_df[(results_df["weights"]==w) & (results_df["p"]==p)]
+        plt.plot(subset["k"], subset["accuracy"], marker="o",
+                 label=f"Weights={w}, p={p}")
+plt.title("KNN Accuracy vs k (Validation Set)")
+plt.xlabel("Number of Neighbors (k)")
+plt.ylabel("Accuracy")
+plt.xticks(range(1,21))   # force x-axis to show 1–20
+plt.legend()
+plt.show()
+
+print("\nBest validation score:", best_score)
+print("Best parameters (k, weights, p):", best_params)
+
+# If you want to show the exact row from the table:
+print("\nBest parameter row:")
+print(results_df[(results_df["k"]==best_params[0]) &
+                 (results_df["weights"]==best_params[1]) &
+                 (results_df["p"]==best_params[2])])
+
+
+# Step 9c: Comparative Survey of AI Approaches (including literature models)
 gus_knn = KNeighborsClassifier(n_neighbors=3, weights="distance").fit(X_train, y_train)
 gus_rf  = RandomForestClassifier(random_state=40).fit(X_train, y_train)
 gus_svm = SVC(random_state=40).fit(X_train, y_train)
@@ -150,25 +176,53 @@ my_knn = KNeighborsClassifier(n_neighbors=5).fit(X_train, y_train)
 rf      = RandomForestClassifier(random_state=42).fit(X_train, y_train)
 et      = ExtraTreesClassifier(random_state=42).fit(X_train, y_train)
 
+# Accuracy values from literature review (fixed numbers from papers)
+moon_jetawat_knn_acc   = 0.95
+shoewu_knn_acc         = 0.87
+rahmani_katouli_knn_acc= 0.9865
+xin_you_knn_acc        = 0.90
+
 comparison = pd.DataFrame({
-    "Algorithm": ["Gus KNN","Gus RF","Gus SVM","Gus NB","My KNN (untuned)","My RF","My ET"],
+    "Algorithm": [
+        "Gus KNN","Gus RF","Gus SVM","Gus NB",
+        "My KNN (untuned)","My RF","My ET",
+        "Moon & Jetawat KNN (2024)",
+        "Shoewu KNN (2025)",
+        "Rahmani & Katouli KNN (2019)",
+        "Xin You KNN (2024)"
+    ],
     "Accuracy": [
         gus_knn.score(X_test,y_test), gus_rf.score(X_test,y_test),
         gus_svm.score(X_test,y_test), gus_nb.score(X_test,y_test),
-        my_knn.score(X_test,y_test), rf.score(X_test,y_test), et.score(X_test,y_test)
+        my_knn.score(X_test,y_test), rf.score(X_test,y_test), et.score(X_test,y_test),
+        moon_jetawat_knn_acc, shoewu_knn_acc, rahmani_katouli_knn_acc, xin_you_knn_acc
     ],
-    "Interpretability": ["Medium","Low","Hard","Easy","Medium","Low","Low"],
-    "Scalability": ["Low","High","Slow","Fast","Low","High","High"],
-    "Uncertainty Handling": ["Weak","Strong","Good","Weak","Weak","Strong","Strong"]
+    "Interpretability": [
+        "Medium","Low","Hard","Easy",
+        "Medium","Low","Low",
+        "Medium","Medium","Medium","Medium"
+    ],
+    "Scalability": [
+        "Low","High","Slow","Fast",
+        "Low","High","High",
+        "Low","Low","Low","Low"
+    ],
+    "Uncertainty Handling": [
+        "Weak","Strong","Good","Weak",
+        "Weak","Strong","Strong",
+        "Weak","Weak","Weak","Weak"
+    ]
 })
-print("\n--- Comparative Survey of AI Approaches ---")
+
+print("\n--- Comparative Survey of AI Approaches (Including Literature) ---")
 print(comparison)
+
 
 # Step 10: Train final tuned KNN
 best_knn = KNeighborsClassifier(n_neighbors=best_params[0], weights=best_params[1], p=best_params[2])
 best_knn.fit(np.vstack((X_train,X_val)), np.hstack((y_train,y_val)))
 
-# Step 11: Evaluate tuned KNN
+# Step 11: Test tuned KNN
 y_pred = best_knn.predict(X_test)
 print("Final Test Accuracy:", accuracy_score(y_test,y_pred))
 print(classification_report(y_test,y_pred))
@@ -182,18 +236,43 @@ results_table = pd.DataFrame({
 print("\n--- Results Table ---")
 print(results_table.round(3))
 
-# Step 12: Confusion Matrix
+# Step 11b: 5-Fold Cross Validation Reliability Check using tuned KNN model
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+scores = cross_val_score(best_knn, X, y, cv=cv, scoring="accuracy")
+
+print("\n--- 5-Fold Cross Validation ---")
+print("Cross-validation scores:", scores)
+print("Mean CV accuracy:", scores.mean())
+
+
+# Step 12: Confusion Matrix created by tuned KNN model to show results of the 20% test set
 cm = confusion_matrix(y_test, y_pred)
+
 plt.figure(figsize=(6,5))
-sns.heatmap(cm, annot=True, fmt="d", cmap="Blues",
-            xticklabels=["Low","Medium","High"],
-            yticklabels=["Low","Medium","High"])
+ax = sns.heatmap(cm, annot=True, fmt="d", cmap="Blues",
+                 xticklabels=["Low","Medium","High"],
+                 yticklabels=["Low","Medium","High"],
+                 cbar=True)
+
 plt.title("Confusion Matrix - Tuned KNN")
-plt.xlabel("Predicted Label")
-plt.ylabel("True Label")
+plt.xlabel("Predicted Vales")
+plt.ylabel("Actual Values")
+
+# Add thin outer border around the heatmap
+for spine in ax.spines.values():
+    spine.set_visible(True)
+    spine.set_linewidth(1)   # thin border
+    spine.set_color("black")
+
+# Add thin outer border around the colorbar
+cbar = ax.collections[0].colorbar
+cbar.outline.set_visible(True)
+cbar.outline.set_linewidth(1)   # thin border
+cbar.outline.set_edgecolor("black")
+
 plt.show()
 
-# Step 13: ROC Curve
+# Step 13: ROC Curve checks class separation ability.
 y_prob = best_knn.predict_proba(X_test)
 plt.figure(figsize=(6,6))
 for i in range(len(np.unique(y))):
@@ -208,7 +287,7 @@ plt.ylabel("True Positive Rate")
 plt.legend()
 plt.show()
 
-# Step 14: Precision-Recall Curve
+# Step 14: Precision-Recall Curve checks balance between precision and recall.
 plt.figure(figsize=(6,6))
 for i in range(len(np.unique(y))):
     if np.sum(y_test == i) == 0:   # skip missing classes
@@ -221,7 +300,7 @@ plt.ylabel("Precision")
 plt.legend()
 plt.show()
 
-# Step 15: Comparative Bar Chart (Literature vs Yours)
+# Step 15: Comparative Bar Chart (Scholars/Researchers/Academics vs Mine)
 literature_models = {
     "Moon & Jetawat KNN (2024)": 0.95,
     "Shoewu KNN (2025)": 0.87,
